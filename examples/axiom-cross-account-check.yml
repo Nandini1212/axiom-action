@@ -1,7 +1,7 @@
 name: Axiom cross-account readiness check (self-asserting)
 
 # Validates two separate things, kept explicitly distinct throughout:
-#   1. Installation: did the real, public Nandini1212/axiom-action@v1.15.1
+#   1. Installation: did the real, public Nandini1212/axiom-action@v1.16.0
 #      composite action itself actually install a genuine, checksum-matching Axiom distribution?
 #   2. Diagnostic output: did that installed binary produce a real, schema-correct
 #      investigation for a pinned, deterministic failure? (This fixture supplies no committed
@@ -10,7 +10,7 @@ name: Axiom cross-account readiness check (self-asserting)
 #      back from the real binary.)
 #
 # This is the CANONICAL source for this example -- see prepare-public-action-wrapper.sh, which
-# substitutes Nandini1212/axiom-action/v1.15.1 below into the real wrapper
+# substitutes Nandini1212/axiom-action/v1.16.0 below into the real wrapper
 # repository and version before this file is ever published. Never hand-edit a copy of this file
 # directly in the published wrapper repository; change this file and regenerate instead.
 
@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Nandini1212/axiom-action
-          ref: v1.15.1
+          ref: v1.16.0
           path: axiom-action-scripts
 
       - name: "Statically confirm the Action's own tagged contract (source inspection, not re-derivation)"
@@ -88,9 +88,9 @@ jobs:
           "
 
       - name: "Investigate with the public Axiom Action (contents: read only)"
-        uses: Nandini1212/axiom-action@v1.15.1
+        uses: Nandini1212/axiom-action@v1.16.0
         with:
-          axiom-version: 'v1.15.1'
+          axiom-version: 'v1.16.0'
           report-file: fixture/.report.json
 
       - name: "INSTALLATION VALIDATION -- confirm the Action step itself produced a real install"
@@ -102,8 +102,8 @@ jobs:
         id: resolve
         run: |
           set -euo pipefail
-          AXIOM_BIN="$HOME/.axiom/v1.15.1/axiom/bin/axiom"
-          MARKER="$HOME/.axiom/v1.15.1/.install-verified-sha256"
+          AXIOM_BIN="$HOME/.axiom/v1.16.0/axiom/bin/axiom"
+          MARKER="$HOME/.axiom/v1.16.0/.install-verified-sha256"
           if [ ! -x "$AXIOM_BIN" ]; then
             echo "FAIL: the Action step completed, but no executable binary exists at the real installer contract path ($AXIOM_BIN)" >&2
             exit 1
@@ -130,8 +130,8 @@ jobs:
           chmod +x axiom-action-scripts/verify-checksum.sh axiom-action-scripts/safe-unzip.sh
           WORKDIR="$(mktemp -d)"
           cd "$WORKDIR"
-          curl -sSL -o axiom.zip "https://github.com/Nandini1212/axiom-action/releases/download/v1.15.1/axiom.zip"
-          curl -sSL -o axiom.zip.sha256 "https://github.com/Nandini1212/axiom-action/releases/download/v1.15.1/axiom.zip.sha256"
+          curl -sSL -o axiom.zip "https://github.com/Nandini1212/axiom-action/releases/download/v1.16.0/axiom.zip"
+          curl -sSL -o axiom.zip.sha256 "https://github.com/Nandini1212/axiom-action/releases/download/v1.16.0/axiom.zip.sha256"
           EXPECTED="$(tr -d '[:space:]' < axiom.zip.sha256)"
           "$GITHUB_WORKSPACE/axiom-action-scripts/verify-checksum.sh" axiom.zip "$EXPECTED"
           echo "Checksum verified against the real published release asset, independently of the Action."

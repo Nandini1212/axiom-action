@@ -1,9 +1,9 @@
 name: 'Axiom Investigate'
 description: >-
   Runs Axiom against a supported test report (JUnit-style XML, native TestNG XML,
-  pytest-json-report JSON, or Playwright JSON) to produce an evidence-backed root-cause
-  investigation, enriched with GitHub PR/commit context when available, and writes it to the job
-  summary. See docs/24-github-action-design.md.
+  pytest-json-report JSON, Jest's native --json output, or Playwright JSON) to produce an
+  evidence-backed root-cause investigation, enriched with GitHub PR/commit context when
+  available, and writes it to the job summary. See docs/24-github-action-design.md.
 inputs:
   rules-file:
     description: >-
@@ -21,23 +21,26 @@ inputs:
     description: >-
       Path to a supported test report file to investigate -- JUnit-style XML (Maven
       Surefire/Failsafe, Gradle, Ant), native TestNG XMLReporter output, the
-      `pytest-json-report` plugin's own JSON format, or Playwright's native `--reporter=json`
-      output. Format is always detected from the document's own real content (an XML document's
-      root element; a JSON document's own real structural shape), never from this path's
-      filename or extension -- the four formats may be freely mixed across multiple report-file
-      lines in the same investigation.
+      `pytest-json-report` plugin's own JSON format, Jest's native `--json` reporter output, or
+      Playwright's native `--reporter=json` output. Format is always detected from the
+      document's own real content (an XML document's root element; a JSON document's own real
+      structural shape -- Jest's own shape is a top-level object with both `testResults` and
+      `success`), never from this path's filename or extension -- the five formats may be freely
+      mixed across multiple report-file lines in the same investigation.
       Automatic discovery (see the later paragraph below) only ever looks for JUnit-style or
       native TestNG XML, explicitly rooted at the checkout root (`github.workspace`).
-      `pytest-json-report` and Playwright JSON are never automatically discovered -- a
-      deliberate choice, not a technical impossibility for both. `pytest-json-report` does have
-      a real default output path (a hidden `.report.json`, written in whatever directory pytest
-      itself ran from, whenever `--json-report` is passed without its own
+      `pytest-json-report`, Jest, and Playwright JSON are never automatically discovered -- a
+      deliberate choice, not a technical impossibility for any of the three. `pytest-json-report`
+      does have a real default output path (a hidden `.report.json`, written in whatever
+      directory pytest itself ran from, whenever `--json-report` is passed without its own
       `--json-report-file`), but it is too generic a signal to search for safely -- an unnamed,
       hidden file wherever pytest happened to run, not a distinctively-named directory the way
-      Maven/Gradle's own conventions are. Playwright's JSON reporter has no default file at all
-      -- it prints to stdout unless `outputFile` is explicitly configured in
-      `playwright.config.ts` (or `PLAYWRIGHT_JSON_OUTPUT_NAME`). Both must currently be supplied
-      through an explicit report-file line or glob instead, resolved relative to this step's own
+      Maven/Gradle's own conventions are. Jest's `--json` reporter has no default file at all --
+      it prints to stdout unless `--outputFile` is explicitly passed. Playwright's JSON reporter
+      has no default file at all either -- it prints to stdout unless `outputFile` is explicitly
+      configured in `playwright.config.ts` (or `PLAYWRIGHT_JSON_OUTPUT_NAME`). All three must
+      currently be supplied through an explicit report-file line or glob instead, resolved
+      relative to this step's own
       current working directory -- `github.workspace`, the default for every step in a job,
       unless the calling workflow sets its own job- or workflow-level
       `defaults.run.working-directory` (which, unlike a single step's own `working-directory:`,
@@ -48,9 +51,10 @@ inputs:
       name that subdirectory explicitly, relative to the checkout root, e.g. `report-file:
       backend/.report.json` (pytest-json-report's own real default, inside a `backend`
       subdirectory) rather than a bare `.report.json`. Other examples: `report-file:
-      test-results/*.json` (a glob -- see below for exactly how one expands), or `report-file:
-      playwright-report/results.json` (Playwright, whatever path your own
-      `playwright.config.ts` names as `outputFile`).
+      test-results/*.json` (a glob -- see below for exactly how one expands), `report-file:
+      jest-report.json` (whatever path your own `jest --json --outputFile=...` invocation
+      names), or `report-file: playwright-report/results.json` (Playwright, whatever path your
+      own `playwright.config.ts` names as `outputFile`).
       May contain multiple newline-separated paths to investigate several report documents as one
       combined investigation, matching `axiom investigate`'s own repeated --report flag exactly --
       not several independent investigations. A single path (today's existing usage) is
@@ -324,7 +328,7 @@ inputs:
   axiom-version:
     description: 'The released Axiom CLI version to install.'
     required: false
-    default: 'v1.15.0'
+    default: 'v1.16.0'
   github-token:
     description: >-
       Token used to download the Axiom release asset from Nandini1212/axiom-action, this
